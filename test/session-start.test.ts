@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import weightedModelRouter from "../src/index.js";
 import { todayKey } from "../src/keys.js";
-import { successCounts } from "../src/ledger.js";
+import { failureCounts, successCounts } from "../src/ledger.js";
 import { readLedger, routerPaths, writeConfig } from "../src/storage.js";
 import { withReadFileFault } from "./helpers/read-file-fault.js";
 import type { ModelPoolEntry, RouterConfig, SelectedModel, SessionStartReason } from "../src/types.js";
@@ -528,7 +528,7 @@ test("after_provider_response falls back on configured error statuses", async ()
 });
 
 test("after_provider_response ignores error statuses when runtime fallback is disabled", async () => {
-  await withHarness(async ({ handlers, tools, ctx, setModels, appended, statuses }) => {
+  await withHarness(async ({ handlers, tools, ctx, setModels, appended, statuses, failureCounts }) => {
     await handlers.session_start({ type: "session_start", reason: "reload" }, ctx);
     setModels.length = 0;
     appended.length = 0;
@@ -537,6 +537,7 @@ test("after_provider_response ignores error statuses when runtime fallback is di
 
     assert.equal(appended.length, 0);
     assert.deepEqual(setModels, []);
+    assert.deepEqual(await failureCounts(), {}, "a disabled runtime fallback must not record failures");
 
     const result = await tools.model_router_config.execute("tool-call", { action: "status" }, undefined, undefined, ctx);
     const status = result.content[0].text;
@@ -547,6 +548,59 @@ test("after_provider_response ignores error statuses when runtime fallback is di
     configPatch: {
       runtimeFallback: { enabled: false },
     },
+  });
+});
+
+test("after_provider_response records a fallback failure for the model that returned it", async () => {
+  await withHarness(async ({ handlers, tools, ctx, ledgerCounts, failureCounts, paths }) => {
+    await handlers.session_start({ type: "session_start", reason: "reload" }, ctx);
+
+    await handlers.after_provider_response({ type: "after_provider_response", status: 429, headers: {} }, ctx);
+
+    assert.deepEqual(await failureCounts(), { "openai-codex/gpt-5.5": 1 });
+    assert.deepEqual(await ledgerCounts(), {}, "a failed model must not be counted as a success");
+    assert.equal(
+      (JSON.parse(readFileSync(paths.ledger, "utf8")) as { days: Record<string, unknown> }).days[todayKey()] !== undefined,
+      true,
+      "the failure count must be persisted through the ledger file, not kept in memory only",
+    );
+
+    const result = await tools.model_router_config.execute("tool-call", { action: "status" }, undefined, undefined, ctx);
+    assert.match(result.content[0].text, /^failures: openai-codex\/gpt-5\.5=1$/m);
+  });
+});
+
+test("a 2xx provider response still records only a success", async () => {
+  await withHarness(async ({ handlers, ctx, ledgerCounts, failureCounts }) => {
+    await handlers.session_start({ type: "session_start", reason: "reload" }, ctx);
+
+    await handlers.after_provider_response({ type: "after_provider_response", status: 200, headers: {} }, ctx);
+
+    assert.deepEqual(await ledgerCounts(), { "openai-codex/gpt-5.5": 1 });
+    assert.deepEqual(await failureCounts(), {});
+  });
+});
+
+test("repeated fallbacks accumulate failure counts per model key", async () => {
+  await withHarness(async ({ handlers, ctx, failureCounts }) => {
+    await handlers.session_start({ type: "session_start", reason: "reload" }, ctx);
+
+    await handlers.after_provider_response({ type: "after_provider_response", status: 429, headers: {} }, ctx);
+    await handlers.after_provider_response({ type: "after_provider_response", status: 503, headers: {} }, ctx);
+
+    assert.deepEqual(await failureCounts(), { "openai-codex/gpt-5.5": 1, "cursor/gpt-5.5": 1 });
+  });
+});
+
+test("status shows failure counts as empty-safe when no fallback happened", async () => {
+  await withHarness(async ({ handlers, tools, ctx }) => {
+    await handlers.session_start({ type: "session_start", reason: "reload" }, ctx);
+
+    const result = await tools.model_router_config.execute("tool-call", { action: "status" }, undefined, undefined, ctx);
+    const status = result.content[0].text;
+
+    assert.match(status, /^counts: \(none\)$/m);
+    assert.match(status, /^failures: \(none\)$/m);
   });
 });
 
@@ -816,6 +870,10 @@ async function createHarness(cwd: string, options: HarnessOptions = {}) {
     async ledgerCounts() {
       const ledger = await readLedger(paths.ledger);
       return successCounts(ledger, todayKey(), "main");
+    },
+    async failureCounts() {
+      const ledger = await readLedger(paths.ledger);
+      return failureCounts(ledger, todayKey(), "main");
     },
   };
 }

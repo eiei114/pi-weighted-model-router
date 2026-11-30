@@ -89,7 +89,7 @@ For local development in this repository, `.pi/settings.json` loads the package 
 | Command | Purpose |
 | --- | --- |
 | `/model-router:configure` | Guided setup through the agent and `model_router_config` |
-| `/model-router:status` | Current pool, model, today's success counts, and config path |
+| `/model-router:status` | Current pool, model, today's success and fallback failure counts, and config path |
 | `/model-router:diagnostics` | Read-only boundary policy and persisted selection diagnostics |
 | `/model-router:next` | Reselect within the same session without reload |
 

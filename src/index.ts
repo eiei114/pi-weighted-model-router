@@ -8,7 +8,7 @@ import { Type } from "typebox";
 import { defaultConfig, fallbackStatuses, runtimeFallbackEnabled, validateConfigShape } from "./config.js";
 import { isRecord } from "./guards.js";
 import { modelKey, todayKey } from "./keys.js";
-import { recordSuccess, successCounts } from "./ledger.js";
+import { failureCounts, recordFailure, recordSuccess, successCounts } from "./ledger.js";
 import { formatUnknownModelMessage } from "./model-suggestions.js";
 import { rankDailyBalanced, withoutAttempted } from "./selector.js";
 import { buildDiagnosticsWarnings, formatDiagnostics } from "./diagnostics.js";
@@ -201,6 +201,20 @@ export default function weightedModelRouter(pi: ExtensionAPI) {
     return Array.isArray(modelInput) && modelInput.includes(input);
   }
 
+  /**
+   * Records the failed model in the daily ledger before the fallback selection runs.
+   *
+   * The count is persisted through the same atomic `writeLedger` path as a success commit, so
+   * `/model-router:status` can report which entries actually failed. Success counts still drive
+   * `rankDailyBalanced`; failures are evidence for the user only.
+   */
+  async function recordFallbackFailureBody(): Promise<void> {
+    if (!selected || !ledger) return;
+
+    ledger = recordFailure(ledger, todayKey(), selected.pool, selected.key);
+    await writeLedger(paths.ledger, ledger);
+  }
+
   async function commitLedgerIfPending(ctx: ExtensionContext): Promise<void> {
     await runSerialized(async () => commitLedgerIfPendingBody(ctx));
   }
@@ -236,6 +250,7 @@ export default function weightedModelRouter(pi: ExtensionAPI) {
       previousModel,
       today: todayKey(),
       counts: ledger && pool ? successCounts(ledger, todayKey(), pool) : {},
+      failures: ledger && pool ? failureCounts(ledger, todayKey(), pool) : {},
     };
   }
 
@@ -274,9 +289,8 @@ export default function weightedModelRouter(pi: ExtensionAPI) {
   function formatStatus(snapshot: StatusSnapshot): string {
     const model = snapshot.selected ? formatModelName(snapshot.selected) : "(none)";
     const previous = snapshot.previousModel ? formatModelName(snapshot.previousModel) : "(none)";
-    const counts = Object.entries(snapshot.counts)
-      .map(([key, count]) => `${key}=${count}`)
-      .join(", ");
+    const counts = formatCounts(snapshot.counts);
+    const failures = formatCounts(snapshot.failures);
     return [
       `pool: ${snapshot.pool ?? "(none)"}`,
       `model: ${model}`,
@@ -284,6 +298,7 @@ export default function weightedModelRouter(pi: ExtensionAPI) {
       `previous: ${previous}`,
       `today: ${snapshot.today}`,
       `counts: ${counts || "(none)"}`,
+      `failures: ${failures || "(none)"}`,
       `config: ${snapshot.configPath}`,
     ].join("\n");
   }
@@ -363,6 +378,8 @@ export default function weightedModelRouter(pi: ExtensionAPI) {
       }
 
       if (!runtimeFallbackEnabled(config) || !fallbackStatuses(config).has(event.status)) return;
+
+      await recordFallbackFailureBody();
 
       await chooseAndSetModelBody(ctx, "fallback", {
         inputs: requiredInputs,
@@ -547,6 +564,13 @@ function notifyReselect(
 
 function formatModelName(model: Pick<SelectedModel, "provider" | "model">): string {
   return `${model.provider}/${model.model}`;
+}
+
+/** Renders per-model ledger counts for the status output, keeping `key=count` pairs stable. */
+function formatCounts(counts: Record<string, number>): string {
+  return Object.entries(counts)
+    .map(([key, count]) => `${key}=${count}`)
+    .join(", ");
 }
 
 function validateRegisteredModels(ctx: ExtensionContext, nextConfig: RouterConfig): void {
