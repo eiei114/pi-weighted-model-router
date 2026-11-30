@@ -90,6 +90,8 @@ To disable provider-response fallback, use `enabled: false` instead of an empty 
 
 This disables fallback triggered by provider responses only. It does not disable capability-based model selection.
 
+Each fallback triggered this way records a failure count for the model that returned the error status, next to the existing success counts in `ledger.json`. Recording a failure is user-visible evidence only: the weighted selection still ranks entries by success counts, so failures never change pool weights or which entry is picked next. With `enabled: false`, or when `runtimeFallback.statuses` does not include the returned status, no failure is recorded.
+
 ## Session boundary behavior
 
 The router decides whether to restore or reselect based on the session start reason. Defaults are:
@@ -138,7 +140,18 @@ The agent should call `model_router_config`, show the change, and ask for confir
 /model-router:status
 ```
 
-Status includes current pool, current model, today's success counts, and config path.
+Status reports the current pool, current model, today's success counts, today's fallback failure counts, and the config path. `counts` lists per-model success counts and `failures` lists per-model failure counts, both in `provider/model=count` form, so a model that produced provider errors is visible even when its success count is `0`. Either line shows `(none)` when the day has no recorded value yet.
+
+```text
+pool: main
+model: openai-codex/gpt-5.5
+boundary: reload
+previous: (none)
+today: 2026-05-30
+counts: openai-codex/gpt-5.5=2
+failures: openai-codex/gpt-5.5=1, cursor/gpt-5.5=1
+config: /home/user/.pi/agent/weighted-model-router/config.json
+```
 
 ### Diagnostics
 
@@ -147,8 +160,7 @@ Status includes current pool, current model, today's success counts, and config 
 ```
 
 Diagnostics is read-only. It reports the active session boundary reason, whether the configured policy would restore or reselect at that boundary, and the active versus persisted selection state. Use it when you need to inspect boundary decisions without changing the model.
-
-Use `/model-router:status` for day-to-day pool, model, and ledger counts. Use `/model-router:diagnostics` when startup, resume, reload, or fork behavior looks wrong. Use `/model-router:next` only when you intentionally want a new weighted selection in the current session.
+Use `/model-router:status` for day-to-day pool, model, and ledger success/failure counts. Use `/model-router:diagnostics` when startup, resume, reload, or fork behavior looks wrong. Use `/model-router:next` only when you intentionally want a new weighted selection in the current session.
 
 Before the first `session_start` in a process, or after `session_shutdown`, `boundary reason` and `policy intent` show `(none)` until the next boundary runs.
 

@@ -99,6 +99,7 @@ export interface StatusSnapshot {
   previousModel?: SelectedModel;
   today: string;
   counts: Record<string, number>;
+  failures: Record<string, number>;
 }
 
 export interface DiagnosticsSnapshot {
