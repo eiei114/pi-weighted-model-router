@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.17] - 2026-11-30
+
+### Changed
+
+- Update the Pi SDK development and test dependencies to 1.7.0, including the resolved SDK package graph. The router does not use the telemetry settings APIs removed in 1.7.0, and its `after_provider_response` fallback handling still receives the failing status it depends on. Verified against an actual Pi 1.7.0 host with the `pi-sdk-behavior-v2` smoke contract.
+
 ## [0.5.16] - 2026-11-23
 
 ### Changed
