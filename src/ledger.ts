@@ -40,8 +40,25 @@ export function recordSuccess(ledger: RouterLedger, date: string, pool: string, 
   return next;
 }
 
+/**
+ * Records one fallback failure for a pool entry.
+ *
+ * Failures are user-visible evidence only: the weighted selector reads success counts, so a
+ * recorded failure must never change the ranking of a later selection.
+ */
+export function recordFailure(ledger: RouterLedger, date: string, pool: string, key: string): RouterLedger {
+  const next = structuredClone(ledger);
+  const poolLedger = getPoolLedger(next, date, pool);
+  poolLedger.failure[key] = (poolLedger.failure[key] ?? 0) + 1;
+  return next;
+}
+
 export function successCounts(ledger: RouterLedger, date: string, pool: string): Record<string, number> {
   return { ...(ledger.days[date]?.pools[pool]?.success ?? {}) };
+}
+
+export function failureCounts(ledger: RouterLedger, date: string, pool: string): Record<string, number> {
+  return { ...(ledger.days[date]?.pools[pool]?.failure ?? {}) };
 }
 
 function readCounts(value: unknown): Record<string, number> {
