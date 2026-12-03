@@ -242,6 +242,37 @@ test("committed selection can be reselected and counted again after first succes
   });
 });
 
+/**
+ * Regression for the DOT-88 handler wiring: overlapping router mutations must go
+ * through runSerialized, so a provider response cannot run while session_start is
+ * still choosing a model. Unwrapping either handler loses the ledger commit; using
+ * the public commitLedgerIfPending wrapper inside a serialized body deadlocks and
+ * trips the test timeout instead of resolving Promise.all.
+ */
+test("concurrent session_start and provider response serialize into one commit per selection", { timeout: 5_000 }, async () => {
+  await withHarness(async ({ handlers, ctx, appended, statuses, ledgerCounts }) => {
+    const reload = handlers.session_start({ type: "session_start", reason: "reload" }, ctx);
+    const response = handlers.after_provider_response({ type: "after_provider_response", status: 200, headers: {} }, ctx);
+    await Promise.all([reload, response]);
+
+    assert.equal(appended.length, 2);
+    assert.equal(appended[0].customType, SELECTION_ENTRY);
+    assert.equal(appended[0].data.reason, "reload");
+    assert.equal(appended[0].data.ledgerCommitted, false);
+    assert.deepEqual(appended[1].data, { ...appended[0].data, ledgerCommitted: true });
+
+    const committed = appended.filter((entry) => entry.data.ledgerCommitted);
+    const counts = await ledgerCounts();
+    assert.deepEqual(counts, { "openai-codex/gpt-5.5": 1 });
+    assert.equal(
+      Object.values(counts).reduce((total, count) => total + count, 0),
+      committed.length,
+      "each committed selection must produce exactly one ledger success, never a doubled count",
+    );
+    assert.deepEqual(statuses.at(-1), { key: "model-router", value: "router:main openai-codex/gpt-5.5 [reload]" });
+  });
+});
+
 test("session_shutdown clears selected model and session-scoped status", async () => {
   await withHarness(async ({ handlers, tools, ctx, statuses }) => {
     await handlers.session_start({ type: "session_start", reason: "reload" }, ctx);
