@@ -3,7 +3,7 @@ import test from "node:test";
 import { fallbackStatuses, validateConfigShape } from "../src/config.js";
 import { emptyLedger, recordSuccess } from "../src/ledger.js";
 import { modelKey } from "../src/keys.js";
-import { selectDailyBalanced } from "../src/selector.js";
+import { rankDailyBalanced, selectDailyBalanced, withoutAttempted } from "../src/selector.js";
 import type { ModelPoolEntry } from "../src/types.js";
 
 const entries: ModelPoolEntry[] = [
@@ -41,6 +41,67 @@ test("recording the first selection makes the next session prefer the next defic
   result = selectDailyBalanced({ poolName, entries, ledger, date });
 
   assert.equal(result.key, modelKey(entries[1]));
+});
+
+test("selectDailyBalanced throws when no entry has a positive weight", () => {
+  const date = "2026-05-28";
+  const poolName = "main";
+  const zeroOrNegative: ModelPoolEntry[] = [
+    { provider: "openai-codex", model: "gpt-5.5", weight: 0 },
+    { provider: "cursor", model: "gpt-5.5", weight: -1 },
+  ];
+
+  assert.deepEqual(
+    rankDailyBalanced({ poolName, entries: zeroOrNegative, ledger: emptyLedger(), date }),
+    [],
+    "weights at or below zero must not survive the candidate filter",
+  );
+  assert.throws(
+    () => selectDailyBalanced({ poolName, entries: zeroOrNegative, ledger: emptyLedger(), date }),
+    (error: unknown) => {
+      // src/index.ts surfaces this wording through ctx.ui.notify and throw paths, so pin the exact string.
+      assert.ok(error instanceof Error);
+      assert.equal(error.message, 'Pool "main" has no selectable entries.');
+      return true;
+    },
+  );
+});
+
+test("the daily ranking keeps only the positive-weight entries of a mixed pool", () => {
+  const date = "2026-05-28";
+  const poolName = "main";
+  const mixed: ModelPoolEntry[] = [
+    { provider: "openai-codex", model: "gpt-5.5", weight: 7 },
+    { provider: "cursor", model: "gpt-5.5", weight: 0 },
+    { provider: "fallback", model: "gpt-5.5", weight: -2 },
+  ];
+
+  const ranked = rankDailyBalanced({ poolName, entries: mixed, ledger: emptyLedger(), date });
+
+  assert.deepEqual(
+    ranked.map((result) => result.key),
+    [modelKey(mixed[0])],
+  );
+  assert.equal(selectDailyBalanced({ poolName, entries: mixed, ledger: emptyLedger(), date }).key, modelKey(mixed[0]));
+});
+
+test("withoutAttempted returns no candidates once every entry was attempted", () => {
+  assert.deepEqual(
+    withoutAttempted(entries, entries.map((entry) => modelKey(entry))),
+    [],
+  );
+});
+
+test("withoutAttempted keeps the surviving entries in their original order", () => {
+  const unordered: ModelPoolEntry[] = [
+    { provider: "fallback", model: "gpt-5.5", weight: 1 },
+    { provider: "openai-codex", model: "gpt-5.5", weight: 7 },
+    { provider: "cursor", model: "gpt-5.5", weight: 2 },
+  ];
+
+  const remaining = withoutAttempted(unordered, [modelKey(unordered[1])]);
+
+  assert.deepEqual(remaining, [unordered[0], unordered[2]], "excluding an entry must not re-sort the rest");
 });
 
 test("config validation rejects duplicate models in the same pool", () => {
