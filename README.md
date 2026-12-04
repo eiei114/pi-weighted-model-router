@@ -21,7 +21,7 @@
 
 - Daily balanced weighted selection so weights such as `7 / 2 / 1` stay close to the configured ratio across sessions in the same UTC day. The day boundary is 00:00 UTC (09:00 JST); see [docs/usage.md](docs/usage.md).
 - Session boundary policy: restore on `startup` and `resume`, reselect on `new`, `reload`, and `fork` by default.
-- Runtime fallback on provider failure statuses such as `400`, `429`, `500`, `502`, `503`, and `504`.
+- Runtime fallback on provider failure statuses such as `400`, `429`, `500`, `502`, `503`, and `504`. A recorded fallback failure is visibility-only: it changes neither pool weights nor which entry is picked next.
 - Image capability fallback before prompts when the selected model does not support image input.
 - Tool `model_router_config` for agent-guided config updates after confirmation.
 - Colon flat commands: `/model-router:status`, `/model-router:diagnostics`, `/model-router:next`, and `/model-router:configure`.
@@ -43,8 +43,10 @@ pi install -l npm:pi-weighted-model-router
 Pin a specific version:
 
 ```bash
-pi install npm:pi-weighted-model-router@0.5.18
+pi install npm:pi-weighted-model-router@0.5.19
 ```
+
+The pin tracks the version in this repository's `package.json`, and npm `latest` can lag behind it until a maintainer dispatches the release workflow, so the unpinned installs above may resolve to an older build; see [docs/release.md](docs/release.md).
 
 From a local checkout:
 
@@ -89,7 +91,7 @@ For local development in this repository, `.pi/settings.json` loads the package 
 | Command | Purpose |
 | --- | --- |
 | `/model-router:configure` | Guided setup through the agent and `model_router_config` |
-| `/model-router:status` | Current pool, model, today's success and fallback failure counts, and config path |
+| `/model-router:status` | Current pool, model, today's success and fallback failure counts (failure counts do not affect selection), and config path |
 | `/model-router:diagnostics` | Read-only boundary policy and persisted selection diagnostics |
 | `/model-router:next` | Reselect within the same session without reload |
 

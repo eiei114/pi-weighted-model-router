@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.19] - 2026-12-04
+
+### Changed
+
+- Explain the README install pin and the fallback failure counters. The pinned install line tracks the version in `package.json`, so the README now says that npm `latest` can lag behind it until a maintainer dispatches the release workflow and links `docs/release.md`; readers can tell whether the pin or `latest` is current before installing. The runtime fallback feature and the `/model-router:status` row now say that a recorded fallback failure is visibility-only and changes neither pool weights nor the next pick, matching the behaviour `docs/usage.md` already documents. Documentation and version metadata only: no selection behaviour, config schema, stored `ledger.json` data, or release workflow changes.
+
 ## [0.5.18] - 2026-12-04
 
 ### Changed
