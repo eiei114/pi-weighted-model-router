@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.18] - 2026-12-04
+
+### Changed
+
+- State the daily ledger day boundary explicitly instead of leaving it implicit. `todayKey` keeps returning the UTC calendar date, and its JSDoc, the `/model-router:status` section of `docs/usage.md`, and the README daily-balance feature now say that the counters roll over at 00:00 UTC (09:00 JST, and 16:00 of the previous day in UTC-8) and that the same day string also seeds the deterministic jitter, so every writer of a shared `ledger.json` agrees on both the day and the selection order. No stored `days` key changes and `todayKey`'s signature is unchanged; `test/keys.test.ts` pins the last instant of a day, the first instant of the next, an instant written with a `+09:00` offset, and the zone-independent ranking.
+
 ## [0.5.17] - 2026-11-30
 
 ### Changed

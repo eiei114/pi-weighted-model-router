@@ -40,6 +40,30 @@ function readSection(markdown: string, heading: string): string {
   return section;
 }
 
+/** Extract one level-3 subsection of docs/usage.md so assertions stay inside one command's docs. */
+function readSubsection(markdown: string, heading: string): string {
+  const subsection = markdown
+    .replace(/\r\n/g, "\n")
+    .split(/^### /m)
+    .find((part) => part.startsWith(`${heading}\n`));
+  assert.ok(subsection, `docs/usage.md should include a "${heading}" subsection`);
+  return subsection.split(/^## /m)[0];
+}
+
+test("usage status section states the UTC ledger day boundary", () => {
+  const status = readSubsection(usageDoc, "Status");
+  assert.match(
+    status,
+    /`today` is the UTC calendar date/,
+    "docs/usage.md should state that the status day key is the UTC calendar date",
+  );
+  assert.match(
+    status,
+    /rolls over at 00:00 UTC, which is 09:00 JST/,
+    "docs/usage.md should give the concrete rollover instant for a non-UTC zone",
+  );
+});
+
 test("README quick start uses the current install and command flow", () => {
   const quickStart = readSection(readme, "Quick start");
   assert.match(quickStart, /pi install npm:pi-weighted-model-router\npi/);
