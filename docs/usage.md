@@ -142,6 +142,8 @@ The agent should call `model_router_config`, show the change, and ask for confir
 
 Status reports the current pool, current model, today's success counts, today's fallback failure counts, and the config path. `counts` lists per-model success counts and `failures` lists per-model failure counts, both in `provider/model=count` form, so a model that produced provider errors is visible even when its success count is `0`. Either line shows `(none)` when the day has no recorded value yet.
 
+`today` is the UTC calendar date in `YYYY-MM-DD` form, not your local date, and the counts next to it are the counts recorded under that UTC day. The day boundary therefore rolls over at 00:00 UTC, which is 09:00 JST and 16:00 of the previous day in UTC-8. This keeps one shared `ledger.json` consistent: every writer derives the same day key, and because that key also seeds the deterministic tie-break jitter in the weighted ranking, every writer gets the same selection order for the same day.
+
 ```text
 pool: main
 model: openai-codex/gpt-5.5
@@ -152,6 +154,8 @@ counts: openai-codex/gpt-5.5=2
 failures: openai-codex/gpt-5.5=1, cursor/gpt-5.5=1
 config: /home/user/.pi/agent/weighted-model-router/config.json
 ```
+
+`today: 2026-05-30` above is the UTC date the router was reading, so those counts cover 2026-05-30T00:00:00Z to 2026-05-31T00:00:00Z.
 
 ### Diagnostics
 

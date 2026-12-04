@@ -19,7 +19,7 @@
 
 ## Features
 
-- Daily balanced weighted selection so weights such as `7 / 2 / 1` stay close to the configured ratio across sessions in the same day.
+- Daily balanced weighted selection so weights such as `7 / 2 / 1` stay close to the configured ratio across sessions in the same UTC day. The day boundary is 00:00 UTC (09:00 JST); see [docs/usage.md](docs/usage.md).
 - Session boundary policy: restore on `startup` and `resume`, reselect on `new`, `reload`, and `fork` by default.
 - Runtime fallback on provider failure statuses such as `400`, `429`, `500`, `502`, `503`, and `504`.
 - Image capability fallback before prompts when the selected model does not support image input.
@@ -43,7 +43,7 @@ pi install -l npm:pi-weighted-model-router
 Pin a specific version:
 
 ```bash
-pi install npm:pi-weighted-model-router@0.5.17
+pi install npm:pi-weighted-model-router@0.5.18
 ```
 
 From a local checkout:
