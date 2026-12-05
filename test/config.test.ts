@@ -282,6 +282,33 @@ const rejectionCases: RejectionCase[] = [
     message: "runtimeFallback.statuses[0] must be an HTTP status code.",
   },
   {
+    name: "a 2xx fallback status that can never trigger a fallback",
+    make: () => {
+      const config = freshConfig();
+      config.runtimeFallback.statuses = [200, 429];
+      return config;
+    },
+    message: "runtimeFallback.statuses[0] must be an error status (4xx or 5xx); 200 never triggers a fallback.",
+  },
+  {
+    name: "a 3xx fallback status that is not an error status",
+    make: () => {
+      const config = freshConfig();
+      config.runtimeFallback.statuses = [429, 302];
+      return config;
+    },
+    message: "runtimeFallback.statuses[1] must be an error status (4xx or 5xx); 302 is not a provider error response.",
+  },
+  {
+    name: "a duplicate fallback status",
+    make: () => {
+      const config = freshConfig();
+      config.runtimeFallback.statuses = [429, 429, 503];
+      return config;
+    },
+    message: "runtimeFallback.statuses[1] duplicates status 429.",
+  },
+  {
     name: "an unknown strategy string",
     make: () => {
       const config = freshConfig();
@@ -347,6 +374,21 @@ test("an explicit empty runtime fallback status list keeps provider-response fal
   const config = validateConfigShape({ ...defaultConfig(), runtimeFallback: { statuses: [] } });
   assert.equal(runtimeFallbackEnabled(config), true);
   assert.deepEqual(fallbackStatuses(config), new Set(DEFAULT_FALLBACK_STATUSES));
+});
+
+test("unique error-status fallback lists validate unchanged, including the default list", () => {
+  const defaults = freshConfig();
+  defaults.runtimeFallback.statuses = [...DEFAULT_FALLBACK_STATUSES];
+  assert.deepEqual(validateConfigShape(defaults).runtimeFallback?.statuses, [400, 429, 500, 502, 503, 504]);
+
+  const custom = freshConfig();
+  custom.runtimeFallback.statuses = [429, 503];
+  assert.deepEqual(validateConfigShape(custom).runtimeFallback?.statuses, [429, 503]);
+  assert.deepEqual(fallbackStatuses(validateConfigShape(custom)), new Set([429, 503]));
+
+  const empty = freshConfig();
+  empty.runtimeFallback.statuses = [];
+  assert.deepEqual(fallbackStatuses(validateConfigShape(empty)), new Set(DEFAULT_FALLBACK_STATUSES));
 });
 
 test("a partial runtimeFallback defaults only the missing field", () => {

@@ -68,6 +68,16 @@ Provider and model IDs must exist in Pi's model registry. If a model is register
 
 Provider-response fallback is enabled by default. When `runtimeFallback.statuses` is omitted (including when the entire `runtimeFallback` section is omitted) or set to `[]`, the router uses the default HTTP statuses: `400`, `429`, `500`, `502`, `503`, and `504`. A nonempty list replaces the defaults rather than adding to them.
 
+Each entry of a nonempty list must be an error status between `400` and `599`, and must appear only once. A 2xx entry can never trigger a fallback, because a successful provider response is committed and returned before the list is consulted. Informational and redirect statuses are rejected on the same rule: the list holds the provider failure statuses, and only 4xx and 5xx responses are provider failures, so `429, 302` is a config error instead of a redirect counted as a failed model. A repeated entry is rejected instead of being silently collapsed, so `[429, 429, 503]` is a config error rather than a list that reads like three triggers. Validation names the index and the value:
+
+```text
+runtimeFallback.statuses[0] must be an error status (4xx or 5xx); 200 never triggers a fallback.
+runtimeFallback.statuses[1] must be an error status (4xx or 5xx); 302 is not a provider error response.
+runtimeFallback.statuses[1] duplicates status 429.
+```
+
+A config that fails this validation is not loaded: the router stays off and reports the message as a `Model router config error` warning, and `model_router_config` returns the same message for a `validate` or `save` action.
+
 To fall back only on `429` and `503`, replace the top-level `runtimeFallback` section of your config with:
 
 ```json
