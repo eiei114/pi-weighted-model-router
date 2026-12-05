@@ -297,7 +297,7 @@ const rejectionCases: RejectionCase[] = [
       config.runtimeFallback.statuses = [429, 302];
       return config;
     },
-    message: "runtimeFallback.statuses[1] must be an error status (4xx or 5xx); 302 never triggers a fallback.",
+    message: "runtimeFallback.statuses[1] must be an error status (4xx or 5xx); 302 is not a provider error response.",
   },
   {
     name: "a duplicate fallback status",

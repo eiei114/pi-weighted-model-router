@@ -160,7 +160,9 @@ function readFallbackStatusList(value: unknown): number[] {
     const label = `runtimeFallback.statuses[${index}]`;
     const status = readIntegerStatus(entry, label);
     if (status < 400) {
-      throw new Error(`${label} must be an error status (4xx or 5xx); ${status} never triggers a fallback.`);
+      const reason =
+        status >= 200 && status < 300 ? "never triggers a fallback" : "is not a provider error response";
+      throw new Error(`${label} must be an error status (4xx or 5xx); ${status} ${reason}.`);
     }
     if (statuses.includes(status)) throw new Error(`${label} duplicates status ${status}.`);
     statuses.push(status);
