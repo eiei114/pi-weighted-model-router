@@ -9,6 +9,7 @@ import { todayKey } from "../src/keys.js";
 import { failureCounts, successCounts } from "../src/ledger.js";
 import { readLedger, routerPaths, writeConfig } from "../src/storage.js";
 import { withReadFileFault } from "./helpers/read-file-fault.js";
+import { withWriteFileFault } from "./helpers/write-file-fault.js";
 import type { ModelPoolEntry, RouterConfig, SelectedModel, SessionStartReason } from "../src/types.js";
 
 const SELECTION_ENTRY = "weighted-model-router-selection";
@@ -620,6 +621,79 @@ test("repeated fallbacks accumulate failure counts per model key", async () => {
     await handlers.after_provider_response({ type: "after_provider_response", status: 503, headers: {} }, ctx);
 
     assert.deepEqual(await failureCounts(), { "openai-codex/gpt-5.5": 1, "cursor/gpt-5.5": 1 });
+  });
+});
+
+/**
+ * Regression for DOT-4859: the success commit must assign the in-memory ledger only
+ * after `writeLedger` resolves. Incrementing before the write left the module-level
+ * count live while `ledgerCommitted` stayed false, so the retry doubled the count and
+ * skewed `rankDailyBalanced` for the rest of the UTC day.
+ */
+test("a failed ledger write keeps the old success count and the retry commits exactly once", async () => {
+  await withHarness(async ({ handlers, tools, ctx, appended, paths, ledgerCounts }) => {
+    await handlers.session_start({ type: "session_start", reason: "reload" }, ctx);
+    await handlers.after_provider_response({ type: "after_provider_response", status: 200, headers: {} }, ctx);
+    assert.deepEqual(await ledgerCounts(), { "openai-codex/gpt-5.5": 1 });
+
+    await handlers.session_start({ type: "session_start", reason: "reload" }, ctx);
+    assert.equal(appended.at(-1)?.data.ledgerCommitted, false);
+    const before = readFileSync(paths.ledger, "utf8");
+
+    await assert.rejects(
+      withWriteFileFault(paths.ledger, "ENOSPC", () =>
+        handlers.after_provider_response({ type: "after_provider_response", status: 200, headers: {} }, ctx),
+      ),
+      (error: NodeJS.ErrnoException) => error.code === "ENOSPC",
+    );
+
+    assert.equal(readFileSync(paths.ledger, "utf8"), before, "a failed write must leave ledger.json untouched");
+    assert.equal(appended.at(-1)?.data.ledgerCommitted, false, "the retry must still see a pending commit");
+    const result = await tools.model_router_config.execute("tool-call", { action: "status" }, undefined, undefined, ctx);
+    assert.match(result.content[0].text, /^counts: openai-codex\/gpt-5\.5=1$/m, "the in-memory ledger must keep the pre-failure count");
+
+    await handlers.after_provider_response({ type: "after_provider_response", status: 200, headers: {} }, ctx);
+
+    assert.deepEqual(await ledgerCounts(), { "openai-codex/gpt-5.5": 2 }, "the retry must record exactly one increment");
+    assert.equal(appended.at(-1)?.data.ledgerCommitted, true);
+
+    await handlers.after_provider_response({ type: "after_provider_response", status: 200, headers: {} }, ctx);
+    assert.deepEqual(await ledgerCounts(), { "openai-codex/gpt-5.5": 2 }, "a committed selection must not count again");
+  });
+});
+
+/**
+ * Regression for DOT-4859 on the failure counter: `recordFallbackFailureBody` must also
+ * assign the in-memory ledger only after the write succeeds, so a failed write keeps the
+ * previous failure counts and the next error response records exactly one failure.
+ */
+test("a failed ledger write keeps the old failure count and the next fallback records exactly one failure", async () => {
+  await withHarness(async ({ handlers, tools, ctx, setModels, paths, ledgerCounts, failureCounts }) => {
+    await handlers.session_start({ type: "session_start", reason: "reload" }, ctx);
+    await handlers.after_provider_response({ type: "after_provider_response", status: 429, headers: {} }, ctx);
+    assert.deepEqual(await failureCounts(), { "openai-codex/gpt-5.5": 1 });
+    assert.deepEqual(setModels.at(-1), "cursor/gpt-5.5");
+    const before = readFileSync(paths.ledger, "utf8");
+
+    await assert.rejects(
+      withWriteFileFault(paths.ledger, "ENOSPC", () =>
+        handlers.after_provider_response({ type: "after_provider_response", status: 429, headers: {} }, ctx),
+      ),
+      (error: NodeJS.ErrnoException) => error.code === "ENOSPC",
+    );
+
+    assert.equal(readFileSync(paths.ledger, "utf8"), before, "a failed write must leave ledger.json untouched");
+    const result = await tools.model_router_config.execute("tool-call", { action: "status" }, undefined, undefined, ctx);
+    assert.match(result.content[0].text, /^failures: openai-codex\/gpt-5\.5=1$/m, "the in-memory ledger must keep the pre-failure count");
+
+    await handlers.after_provider_response({ type: "after_provider_response", status: 429, headers: {} }, ctx);
+
+    assert.deepEqual(
+      await failureCounts(),
+      { "openai-codex/gpt-5.5": 1, "cursor/gpt-5.5": 1 },
+      "the retried failure must be recorded exactly once",
+    );
+    assert.deepEqual(await ledgerCounts(), {}, "a failed model must not be counted as a success");
   });
 });
 
