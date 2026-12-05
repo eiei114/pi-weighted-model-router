@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.20] - 2026-12-05
+
+### Fixed
+
+- Commit the daily ledger only after `ledger.json` is written. Both commit paths now compute the next ledger into a local value, persist it through the unchanged atomic `writeLedger`, and only then assign the in-memory ledger (and `ledgerCommitted` for the success path). Previously a failed write (for example a full disk or a rename that exhausts its retries) left the increment live in memory while the selection stayed uncommitted, so the next successful response counted the same session twice and skewed the daily weighted balance. A failed write now leaves the in-memory counts and the file at their previous values, and the retry records exactly one increment for both the success and the fallback-failure counters.
+
 ## [0.5.19] - 2026-12-04
 
 ### Changed

@@ -211,8 +211,11 @@ export default function weightedModelRouter(pi: ExtensionAPI) {
   async function recordFallbackFailureBody(): Promise<void> {
     if (!selected || !ledger) return;
 
-    ledger = recordFailure(ledger, todayKey(), selected.pool, selected.key);
-    await writeLedger(paths.ledger, ledger);
+    const nextLedger = recordFailure(ledger, todayKey(), selected.pool, selected.key);
+    await writeLedger(paths.ledger, nextLedger);
+    // Assign only after the write succeeds, so a failed write leaves the previous counts
+    // in memory and the retry records exactly one failure.
+    ledger = nextLedger;
   }
 
   async function commitLedgerIfPending(ctx: ExtensionContext): Promise<void> {
@@ -222,8 +225,11 @@ export default function weightedModelRouter(pi: ExtensionAPI) {
   async function commitLedgerIfPendingBody(ctx: ExtensionContext): Promise<void> {
     if (!selected || selected.ledgerCommitted || !ledger) return;
 
-    ledger = recordSuccess(ledger, todayKey(), selected.pool, selected.key);
-    await writeLedger(paths.ledger, ledger);
+    const nextLedger = recordSuccess(ledger, todayKey(), selected.pool, selected.key);
+    await writeLedger(paths.ledger, nextLedger);
+    // Assign only after the write succeeds: a failed write must leave both the in-memory
+    // ledger and ledgerCommitted untouched, so the retry commits exactly one increment.
+    ledger = nextLedger;
     selected = { ...selected, ledgerCommitted: true };
     pi.appendEntry(SELECTION_ENTRY, selected);
     updateStatus(ctx);
