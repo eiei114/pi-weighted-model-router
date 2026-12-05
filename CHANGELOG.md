@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.21] - 2026-12-05
+
+### Changed
+
+- Reject `runtimeFallback.statuses` entries that can never fire. Every entry must now be an error status between `400` and `599`: `after_provider_response` commits the ledger and returns on a successful response before consulting the list, so a 2xx entry validated but never triggered a fallback, and informational or redirect statuses are rejected on the same documented contract. Duplicate entries are rejected rather than silently collapsed by `fallbackStatuses()`, so a list no longer reads as more triggers than it has. Both messages name the index and the value, for example `runtimeFallback.statuses[0] must be an error status (4xx or 5xx); 200 never triggers a fallback.` An omitted, absent, or `[]` list still resolves to the defaults `400`, `429`, `500`, `502`, `503`, and `504`, and `enabled: false` remains the way to turn provider-response fallback off. `fallbackStatuses()`, the default list, and the `after_provider_response` ordering are unchanged; `docs/usage.md` documents the accepted range and the duplicate rule.
 ## [0.5.20] - 2026-12-05
 
 ### Fixed
