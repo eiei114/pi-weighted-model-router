@@ -279,7 +279,7 @@ function documentedDispatchInputs(markdown: string): string[] {
 
   for (const command of readDispatchCommands(markdown)) {
     if (!command.file.endsWith("auto-release.yml")) continue;
-    const flags = /(?:^|\s)(?:-f|-F|--field(?:-raw)?)\s+([A-Za-z][A-Za-z0-9_-]*)\s*=/g;
+    const flags = /(?:^|\s)(?:-f|-F|--field|--raw-field)\s+([A-Za-z][A-Za-z0-9_-]*)\s*=/g;
     for (const flag of command.args.matchAll(flags)) names.add(flag[1]);
   }
 
@@ -320,6 +320,19 @@ test("release docs name only the dispatch inputs auto-release.yml declares", () 
     assert.ok(
       documents.some(([, doc]) => documentedDispatchInputs(doc).includes(name)),
       `.github/workflows/auto-release.yml declares the workflow_dispatch input \`${name}\`, but neither release document mentions it`,
+    );
+  }
+});
+
+test("the dispatch-input guard reads every gh workflow run field flag", () => {
+  // `gh workflow run` takes -f/--raw-field (string) and -F/--field (typed) input flags; a doc may
+  // use any of them, so each form must be read as naming an input.
+  for (const flag of ["-f", "-F", "--field", "--raw-field"]) {
+    const doc = "`gh workflow run auto-release.yml --ref main " + flag + " undeclared_input=true`";
+    assert.deepEqual(
+      documentedDispatchInputs(doc),
+      ["undeclared_input"],
+      `the guard should read \`${flag}\` as naming a workflow_dispatch input`,
     );
   }
 });
