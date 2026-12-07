@@ -286,15 +286,14 @@ function documentedDispatchInputs(markdown: string): string[] {
   const prose = [
     /`([A-Za-z][A-Za-z0-9_-]*)`\s+(?:checked|input|toggle|checkbox)\b/g,
     /\bwith\s+`([A-Za-z][A-Za-z0-9_-]*)`\s+(?:checked|set|enabled|ticked)\b/g,
+    /\binputs\.([A-Za-z][A-Za-z0-9_-]*)/g,
   ];
-  for (const pattern of prose) {
-    for (const match of markdown.matchAll(pattern)) names.add(match[1]);
-  }
-
   for (const line of markdown.split("\n")) {
-    if (!line.includes("auto-release.yml")) continue;
-    for (const expression of line.matchAll(/\binputs\.([A-Za-z][A-Za-z0-9_-]*)/g)) {
-      names.add(expression[1]);
+    // Prose about another workflow's inputs (publish.yml takes `ref`) is not a claim about auto-release.yml.
+    const workflows = [...line.matchAll(/([A-Za-z0-9_.-]+\.ya?ml)/g)].map((match) => match[1]);
+    if (workflows.length > 0 && !workflows.some((file) => file.endsWith("auto-release.yml"))) continue;
+    for (const pattern of prose) {
+      for (const match of line.matchAll(pattern)) names.add(match[1]);
     }
   }
 
