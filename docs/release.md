@@ -19,7 +19,19 @@ npm version patch
 git push
 ```
 
-Merging a version bump does not publish. After merge, a maintainer dispatches `.github/workflows/auto-release.yml` on `main` with `release_authorized` checked. It checks `package.json` version against the latest stable release tag; when the version is newer and `v<version>` does not exist yet, it creates the tag, creates the GitHub Release, then explicitly dispatches `.github/workflows/publish.yml` for that tag.
+Merging a version bump does not publish. After merge, a maintainer dispatches `.github/workflows/auto-release.yml` on `main`:
+
+```bash
+gh workflow run auto-release.yml --ref main
+```
+
+That `workflow_dispatch` trigger declares no `inputs`, so there is no checkbox to tick: choosing `main` is the whole dispatch. Before it tags anything the workflow checks that
+
+- the run is a `workflow_dispatch` on `main` (`github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'`), checked out with `fetch-depth: 0` so every existing tag is visible;
+- the `package.json` version is a stable `MAJOR.MINOR.PATCH` semver; a malformed or prerelease version fails the run;
+- no `v<version>` tag exists yet — bump `package.json` past the newest stable `v*.*.*` tag first, because a version whose tag already exists makes the run report it and skip instead of releasing.
+
+When all three hold it creates the `v<version>` tag, creates the GitHub Release, then explicitly dispatches `.github/workflows/publish.yml` for that tag.
 
 The `v*.*.*` tag also triggers `.github/workflows/publish.yml`, which runs CI and publishes to npm when tags are pushed manually. Publishing also runs when a GitHub Release is published, and can be run manually from GitHub Actions with `workflow_dispatch`.
 

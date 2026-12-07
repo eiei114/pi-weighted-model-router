@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.22] - 2026-12-07
+
+### Fixed
+
+- Document the release dispatch `.github/workflows/auto-release.yml` actually offers. Both `README.md` and `docs/release.md` told maintainers to dispatch it "with `release_authorized` checked", but the workflow's `on:` block is a bare `workflow_dispatch:` with no `inputs:`, so the checkbox the docs described does not exist and the documented procedure sent maintainers looking for it. `docs/release.md` now gives the dispatch command (`gh workflow run auto-release.yml --ref main`), states that the trigger takes no inputs, and lists the checks the workflow performs before it tags: the run must be a `workflow_dispatch` on `refs/heads/main` checked out with `fetch-depth: 0`, `package.json` must hold a stable `MAJOR.MINOR.PATCH` version, and no `v<version>` tag may exist yet. The README "Release" section says the same in one sentence. `test/docs-accuracy.test.ts` gains a guard that extracts the `workflow_dispatch` inputs from `auto-release.yml` and fails when a release document names an input the workflow does not declare, or when the workflow declares an input no release document mentions. Documentation and tests only: no workflow file changed, so the triggers, the `publish.yml` handoff and the release boundary are untouched.
+
 ## [0.5.21] - 2026-12-07
 
 ### Fixed
