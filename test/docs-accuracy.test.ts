@@ -275,9 +275,12 @@ function readDispatchCommands(markdown: string): { file: string; args: string }[
 
 /** workflow_dispatch input names a document tells the reader to give auto-release.yml. */
 function documentedDispatchInputs(markdown: string): string[] {
+  // Normalize line endings once: `.*$` cannot cross a `\r`, so a CRLF document would otherwise
+  // hide every command from the two line-based scans below.
+  const text = markdown.replace(/\r\n/g, "\n");
   const names = new Set<string>();
 
-  for (const command of readDispatchCommands(markdown)) {
+  for (const command of readDispatchCommands(text)) {
     if (!command.file.endsWith("auto-release.yml")) continue;
     const flags = /(?:^|\s)(?:-f|-F|--field|--raw-field)\s+([A-Za-z][A-Za-z0-9_-]*)\s*=/g;
     for (const flag of command.args.matchAll(flags)) names.add(flag[1]);
@@ -288,7 +291,7 @@ function documentedDispatchInputs(markdown: string): string[] {
     /\bwith\s+`([A-Za-z][A-Za-z0-9_-]*)`\s+(?:checked|set|enabled|ticked)\b/g,
     /\binputs\.([A-Za-z][A-Za-z0-9_-]*)/g,
   ];
-  for (const line of markdown.split("\n")) {
+  for (const line of text.split("\n")) {
     // Prose about another workflow's inputs (publish.yml takes `ref`) is not a claim about auto-release.yml.
     const workflows = [...line.matchAll(/([A-Za-z0-9_.-]+\.ya?ml)/g)].map((match) => match[1]);
     if (workflows.length > 0 && !workflows.some((file) => file.endsWith("auto-release.yml"))) continue;
@@ -335,6 +338,18 @@ test("the dispatch-input guard reads every gh workflow run field flag", () => {
       `the guard should read \`${flag}\` as naming a workflow_dispatch input`,
     );
   }
+
+  // A CRLF document must be read exactly like an LF one; `.*$` cannot cross a `\r`.
+  const crlf = [
+    "```bash",
+    "gh workflow run auto-release.yml --raw-field undeclared_input=true",
+    "```",
+  ].join("\r\n");
+  assert.deepEqual(
+    documentedDispatchInputs(crlf),
+    ["undeclared_input"],
+    "a CRLF document should still be read",
+  );
 });
 
 test("release docs describe the dispatch auto-release.yml actually offers", () => {
