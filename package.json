@@ -1,6 +1,6 @@
 {
   "name": "pi-weighted-model-router",
-  "version": "0.5.20",
+  "version": "0.5.21",
   "description": "Pi extension that balances model/provider usage across weighted model pools.",
   "type": "module",
   "license": "MIT",
@@ -27,7 +27,10 @@
     "README.md",
     "SECURITY.md",
     "LICENSE",
-    "src"
+    "src",
+    "docs",
+    "!docs/verification",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
