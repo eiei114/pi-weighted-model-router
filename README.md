@@ -128,7 +128,7 @@ npm version patch
 git push
 ```
 
-Merging does not publish. After merge, a maintainer dispatches `.github/workflows/auto-release.yml` on `main` with `release_authorized` checked; it creates the `v<version>` tag and GitHub Release, then dispatches `.github/workflows/publish.yml` to publish to npm.
+Merging does not publish. After merge, a maintainer dispatches `.github/workflows/auto-release.yml` on `main` with `gh workflow run auto-release.yml --ref main` — a `workflow_dispatch` that takes no inputs and only proceeds when it runs on `main`, the `package.json` version is a stable semver, and `v<version>` is not tagged yet — to create the `v<version>` tag and GitHub Release, then dispatch `.github/workflows/publish.yml` to publish to npm.
 
 See [docs/release.md](docs/release.md) for setup details.
 
