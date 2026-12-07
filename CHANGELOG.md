@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.21] - 2026-12-07
+
+### Fixed
+
+- Ship `docs/` and `CHANGELOG.md` in the npm package. `package.json` `files` listed only `README.md`, `SECURITY.md`, `LICENSE` and `src`, so every `docs/usage.md`, `docs/release.md` and `docs/RACE_CONDITIONS.md` link in the published README was dead on npmjs.com and the README "Package contents" table described files the tarball did not contain. `docs` (with `!docs/verification` so the smoke report stays repository-only) and `CHANGELOG.md` now ship, matching the table. `test/docs-accuracy.test.ts` gains a guard that reads `files` and the README "Package contents" section and fails when a documented path is not shipped, when a shipped entry is undocumented, or when a `docs/...` link in the README would not resolve in the tarball. No selection, config, ledger or release workflow change.
+
 ## [0.5.20] - 2026-12-05
 
 ### Fixed
