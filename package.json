@@ -27,7 +27,10 @@
     "README.md",
     "SECURITY.md",
     "LICENSE",
-    "src"
+    "src",
+    "docs",
+    "!docs/verification",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -6,9 +6,12 @@ import test from "node:test";
 import { defaultConfig } from "../src/config.js";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const packageVersion = JSON.parse(
-  readFileSync(join(repoRoot, "package.json"), "utf8"),
-).version as string;
+const pkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")) as {
+  version: string;
+  files: string[];
+};
+const packageVersion = pkg.version;
+const packageFiles = pkg.files;
 const readme = readFileSync(join(repoRoot, "README.md"), "utf8");
 const usageDoc = readFileSync(join(repoRoot, "docs/usage.md"), "utf8");
 const changelog = readFileSync(join(repoRoot, "CHANGELOG.md"), "utf8");
@@ -147,4 +150,67 @@ test("CHANGELOG keeps preamble above Unreleased", () => {
     "",
     "Unreleased must stay empty until the next release notes land",
   );
+});
+
+/** Normalise a path so `docs`, `docs/` and `./docs/` compare equal. */
+function normalizePath(path: string): string {
+  return path.replace(/^\.\//, "").replace(/\/+$/, "");
+}
+
+/** True when a package.json `files` entry ships `path`; a directory entry covers everything under it. */
+function shipsPath(path: string): boolean {
+  const target = normalizePath(path);
+  const matches = (pattern: string) =>
+    pattern === target || target.startsWith(`${pattern}/`);
+  const included = packageFiles.some(
+    (entry) => !entry.startsWith("!") && matches(normalizePath(entry)),
+  );
+  const excluded = packageFiles.some(
+    (entry) => entry.startsWith("!") && matches(normalizePath(entry.slice(1))),
+  );
+  return included && !excluded;
+}
+
+/** Read the `| \`path\` | purpose |` rows of a markdown table. */
+function readTablePaths(section: string): string[] {
+  return [...section.matchAll(/^\|\s*`([^`]+)`\s*\|/gm)].map((row) => row[1]);
+}
+
+/** Every relative `docs/...` path the README links to, without its anchor. */
+function readLinkedDocsPaths(markdown: string): string[] {
+  return [...new Set(
+    [...markdown.matchAll(/\]\((docs\/[^)\s#]+)/g)].map((link) => link[1]),
+  )];
+}
+
+test("package contents table matches the packed npm files list", () => {
+  const rows = readTablePaths(readSection(readme, "Package contents"));
+  assert.ok(
+    rows.length > 0,
+    'README "Package contents" should list the paths that ship',
+  );
+
+  for (const row of rows) {
+    assert.ok(
+      shipsPath(row),
+      `README "Package contents" lists \`${row}\`, but package.json "files" does not ship it`,
+    );
+  }
+
+  for (const entry of packageFiles) {
+    if (entry.startsWith("!")) continue;
+    assert.ok(
+      rows.some((row) => normalizePath(row) === normalizePath(entry)),
+      `package.json "files" ships \`${entry}\`, but README "Package contents" does not document it`,
+    );
+  }
+
+  const linked = readLinkedDocsPaths(readme);
+  assert.ok(linked.length > 0, "README should link at least one docs/ path");
+  for (const path of linked) {
+    assert.ok(
+      shipsPath(path),
+      `README links \`${path}\`, but package.json "files" does not ship it, so the link is dead on npmjs.com`,
+    );
+  }
 });
