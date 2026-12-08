@@ -43,7 +43,7 @@ pi install -l npm:pi-weighted-model-router
 Pin a specific version:
 
 ```bash
-pi install npm:pi-weighted-model-router@0.5.22
+pi install npm:pi-weighted-model-router@0.5.23
 ```
 
 The pin tracks the version in this repository's `package.json`, and npm `latest` can lag behind it until a maintainer dispatches the release workflow, so the unpinned installs above may resolve to an older build; see [docs/release.md](docs/release.md).
