@@ -2,10 +2,10 @@
   "schema_version": 1,
   "verification_contract": "pi-sdk-behavior-v2",
   "sdk_versions": {
-    "@earendil-works/pi-agent-core": "1.7.0",
-    "@earendil-works/pi-ai": "1.7.0",
-    "@earendil-works/pi-coding-agent": "1.7.0",
-    "@earendil-works/pi-tui": "1.7.0"
+    "@earendil-works/pi-agent-core": "1.8.0",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@earendil-works/pi-tui": "1.8.0"
   },
   "platform": "win32",
   "model_inference": "none; actual Pi host, router extension, local deterministic provider registration, and RPC feature command",
@@ -17,11 +17,11 @@
       "command": "npm run smoke:pi",
       "exit_code": 0,
       "passed": true,
-      "evidence": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"weighted-model-router-selection\",\"data\":{\"pool\":\"main\",\"provider\":\"pi-sdk-smoke\",\"model\":\"router-model\",\"key\":\"pi-sdk-smoke/router-model\",\"reason\":\"initial\",\"selectedAt\":\"2026-11-30T18:23:00.446Z\",\"attemptedKeys\":[\"pi-sdk-smoke/router-model\"],\"ledgerCommitted\":false},\"id\":\"738e81ef\",\"parentId\":\"44e6b3cf\",\"timestamp\":\"2026-11-30T18:23:00.446Z\"}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\",\"statusText\":\"router:main pi-sdk-smoke/router-model [initial]\"}\n{\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"model-router\",\"description\":\"Legacy model router command. Prefer colon commands such as /model-router:status.\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<checkout>\\\\src\\\\index.ts\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}},{\"name\":\"model-router:status\",\"description\":\"Model router: show current router status.\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<checkout>\\\\src\\\\index.ts\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}},{\"name\":\"model-router:diagnostics\",\"description\":\"Model router: show boundary policy and persisted state diagnostics.\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<checkout>\\\\src\\\\index.ts\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}},{\"name\":\"model-router:next\",\"description\":\"Model router: reselect the next weighted model in this session.\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<checkout>\\\\src\\\\index.ts\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}},{\"name\":\"model-router:configure\",\"description\":\"Model router: start guided model weight setup.\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<checkout>\\\\src\\\\index.ts\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\"}\n",
+      "evidence": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"weighted-model-router-selection\",\"data\":{\"pool\":\"main\",\"provider\":\"pi-sdk-smoke\",\"model\":\"router-model\",\"key\":\"pi-sdk-smoke/router-model\",\"reason\":\"initial\",\"selectedAt\":\"2026-12-08T04:54:16.270Z\",\"attemptedKeys\":[\"pi-sdk-smoke/router-model\"],\"ledgerCommitted\":false},\"id\":\"94892c5f\",\"parentId\":\"68bef71d\",\"timestamp\":\"2026-12-08T04:54:16.270Z\"}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\",\"statusText\":\"router:main pi-sdk-smoke/router-model [initial]\"}\n{\"type\":\"response\",\"command\":\"get_commands\",\"success\":true,\"data\":{\"commands\":[{\"name\":\"model-router\",\"description\":\"Legacy model router command. Prefer colon commands such as /model-router:status.\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<checkout>\\\\src\\\\index.ts\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}},{\"name\":\"model-router:status\",\"description\":\"Model router: show current router status.\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<checkout>\\\\src\\\\index.ts\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}},{\"name\":\"model-router:diagnostics\",\"description\":\"Model router: show boundary policy and persisted state diagnostics.\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<checkout>\\\\src\\\\index.ts\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}},{\"name\":\"model-router:next\",\"description\":\"Model router: reselect the next weighted model in this session.\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<checkout>\\\\src\\\\index.ts\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}},{\"name\":\"model-router:configure\",\"description\":\"Model router: start guided model weight setup.\",\"source\":\"extension\",\"sourceInfo\":{\"path\":\"<checkout>\\\\src\\\\index.ts\",\"source\":\"cli\",\"scope\":\"temporary\",\"origin\":\"top-level\"}}]}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\"}\n",
       "assertions": [
         {
           "id": "extension_registered",
-          "expected": "Pi 1.7.0 loaded the router, registered its command, and selected the configured model",
+          "expected": "Pi 1.8.0 loaded the router, registered its command, and selected the configured model",
           "observed": "{\"status\":{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\",\"statusText\":\"router:main pi-sdk-smoke/router-model [initial]\"},\"registered\":true}",
           "passed": true
         },
@@ -50,7 +50,7 @@
       "command": "npm run smoke:pi",
       "exit_code": 0,
       "passed": true,
-      "evidence": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"weighted-model-router-selection\",\"data\":{\"pool\":\"main\",\"provider\":\"pi-sdk-smoke\",\"model\":\"router-model\",\"key\":\"pi-sdk-smoke/router-model\",\"reason\":\"initial\",\"selectedAt\":\"2026-11-30T18:23:00.779Z\",\"attemptedKeys\":[\"pi-sdk-smoke/router-model\"],\"ledgerCommitted\":false},\"id\":\"1b98163e\",\"parentId\":\"aa0902dc\",\"timestamp\":\"2026-11-30T18:23:00.779Z\"}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\",\"statusText\":\"router:main pi-sdk-smoke/router-model [initial]\"}\n{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"notify\",\"message\":\"boundary reason: initial\\npolicy intent: n/a (manual or runtime trigger)\\nactive selection: pi-sdk-smoke/router-model\\npersisted selection: pi-sdk-smoke/router-model\\nwarnings: (none)\\nconfig: <isolated-pi-dir>\\\\weighted-model-router\\\\config.json\",\"notifyType\":\"info\"}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\"}\n",
+      "evidence": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"weighted-model-router-selection\",\"data\":{\"pool\":\"main\",\"provider\":\"pi-sdk-smoke\",\"model\":\"router-model\",\"key\":\"pi-sdk-smoke/router-model\",\"reason\":\"initial\",\"selectedAt\":\"2026-12-08T04:54:16.618Z\",\"attemptedKeys\":[\"pi-sdk-smoke/router-model\"],\"ledgerCommitted\":false},\"id\":\"243c3358\",\"parentId\":\"fa5cf8d0\",\"timestamp\":\"2026-12-08T04:54:16.618Z\"}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\",\"statusText\":\"router:main pi-sdk-smoke/router-model [initial]\"}\n{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"notify\",\"message\":\"boundary reason: initial\\npolicy intent: n/a (manual or runtime trigger)\\nactive selection: pi-sdk-smoke/router-model\\npersisted selection: pi-sdk-smoke/router-model\\nwarnings: (none)\\nconfig: <isolated-pi-dir>\\\\weighted-model-router\\\\config.json\",\"notifyType\":\"info\"}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\"}\n",
       "assertions": [
         {
           "id": "feature_response",
@@ -116,7 +116,7 @@
       "command": "npm run smoke:pi",
       "exit_code": 0,
       "passed": true,
-      "evidence": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"weighted-model-router-selection\",\"data\":{\"pool\":\"main\",\"provider\":\"pi-sdk-smoke\",\"model\":\"router-model\",\"key\":\"pi-sdk-smoke/router-model\",\"reason\":\"initial\",\"selectedAt\":\"2026-11-30T18:23:01.399Z\",\"attemptedKeys\":[\"pi-sdk-smoke/router-model\"],\"ledgerCommitted\":false},\"id\":\"3a6d10b0\",\"parentId\":\"3e68e5b6\",\"timestamp\":\"2026-11-30T18:23:01.399Z\"}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\",\"statusText\":\"router:main pi-sdk-smoke/router-model [initial]\"}\n{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"notify\",\"message\":\"boundary reason: initial\\npolicy intent: n/a (manual or runtime trigger)\\nactive selection: pi-sdk-smoke/router-model\\npersisted selection: pi-sdk-smoke/router-model\\nwarnings: (none)\\nconfig: <isolated-pi-dir>\\\\weighted-model-router\\\\config.json\",\"notifyType\":\"info\"}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\"}\n",
+      "evidence": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"weighted-model-router-selection\",\"data\":{\"pool\":\"main\",\"provider\":\"pi-sdk-smoke\",\"model\":\"router-model\",\"key\":\"pi-sdk-smoke/router-model\",\"reason\":\"initial\",\"selectedAt\":\"2026-12-08T04:54:17.199Z\",\"attemptedKeys\":[\"pi-sdk-smoke/router-model\"],\"ledgerCommitted\":false},\"id\":\"b2082003\",\"parentId\":\"ab8e63fb\",\"timestamp\":\"2026-12-08T04:54:17.199Z\"}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\",\"statusText\":\"router:main pi-sdk-smoke/router-model [initial]\"}\n{\"type\":\"response\",\"command\":\"prompt\",\"success\":true,\"data\":{\"disposition\":\"handled\"}}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"notify\",\"message\":\"boundary reason: initial\\npolicy intent: n/a (manual or runtime trigger)\\nactive selection: pi-sdk-smoke/router-model\\npersisted selection: pi-sdk-smoke/router-model\\nwarnings: (none)\\nconfig: <isolated-pi-dir>\\\\weighted-model-router\\\\config.json\",\"notifyType\":\"info\"}\n{\"type\":\"extension_ui_request\",\"id\":\"<opaque-id>\",\"method\":\"setStatus\",\"statusKey\":\"model-router\"}\n",
       "assertions": [
         {
           "id": "reloaded_extension_registered",
@@ -161,12 +161,12 @@
       "command": "npm run smoke:pi",
       "exit_code": 0,
       "passed": true,
-      "evidence": "1.7.0\n",
+      "evidence": "1.8.0\n",
       "assertions": [
         {
           "id": "native_shell_boundary",
           "expected": "Native host shell launches the checkout's pinned Pi CLI",
-          "observed": "{\"exitCode\":0,\"output\":\"1.7.0\",\"expectedVersion\":\"1.7.0\"}",
+          "observed": "{\"exitCode\":0,\"output\":\"1.8.0\",\"expectedVersion\":\"1.8.0\"}",
           "passed": true
         },
         {
