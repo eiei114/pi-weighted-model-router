@@ -16,6 +16,36 @@ When installed globally, config is stored at:
 ~/.pi/agent/weighted-model-router/config.json
 ```
 
+## State files
+
+`routerPaths()` in `src/storage.ts` puts three files side by side in one router directory. For a project-local install that directory is `.pi/weighted-model-router/`; for a global install it is `~/.pi/agent/weighted-model-router/`.
+
+Project-local:
+
+```text
+.pi/weighted-model-router/config.json
+.pi/weighted-model-router/ledger.json
+.pi/weighted-model-router/state.json
+```
+
+Global install:
+
+```text
+~/.pi/agent/weighted-model-router/config.json
+~/.pi/agent/weighted-model-router/ledger.json
+~/.pi/agent/weighted-model-router/state.json
+```
+
+| File | Written by | Holds | Notes |
+| --- | --- | --- | --- |
+| `config.json` | You, or a confirmed `model_router_config` save | `pools` and weights, `sessionBoundary`, `runtimeFallback` | User-authored. A parse failure surfaces as a `Model router config error` warning instead of quietly becoming the default config, and the router leaves the file untouched. |
+| `ledger.json` | The router | Per-UTC-day `success` and `failure` counts for each pool entry | Atomic write: a temp file is flushed and renamed over the previous one. A damaged file degrades to an empty ledger and is rewritten on the next save. Failure counts are user-visible evidence only; ranking reads success counts. |
+| `state.json` | The router | One-time notices, currently `configMissingNoticeShown` | Safe to delete. With no `config.json`, the router then shows the `pi-weighted-model-router is not configured` notice again the next time it loads config. |
+
+Deleting `ledger.json` resets today's balance: every pool entry starts from zero again, so the next selection ranks as if nothing had been used yet today. Counts are keyed by the UTC day described in [Status](#status), not your local day, which is what keeps one shared ledger consistent between writers in different zones.
+
+A damaged `ledger.json` or `state.json` — truncated JSON, or a hand-edit that left invalid JSON — degrades to the router's default (an empty ledger, or no notices shown yet) and is rewritten on the next save, so one damaged file cannot abort session start or a provider fallback. Filesystem read errors behave differently: they are rethrown rather than treated as an empty file, because reporting an intact ledger as empty would let the next successful commit rewrite the file from that empty baseline and drop every recorded count.
+
 ## Example config
 
 Replace provider and model IDs with entries that exist in your Pi model registry:
