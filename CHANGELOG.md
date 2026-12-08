@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.23] - 2026-12-08
+
+### Changed
+
+- Update the Pi SDK development and test dependencies (`@earendil-works/pi-agent-core`, `pi-ai`, `pi-coding-agent`, `pi-tui`) from 1.7.0 to 1.8.0, including the resolved SDK package graph. The router does not reference the APIs changed upstream in 1.8.0 (`getShellConfig` / `SHELL_COMMAND_ENV_VAR`, `SettingsManager`, `onResponse`, or the renamed `openrouter-images` provider); its only SDK surface remains `ExtensionAPI` / `ExtensionContext` / `getAgentDir` in `src/index.ts`, `ExtensionContext` in `src/diagnostics.ts`, and `StringEnum` from `pi-ai`, all unchanged. Verified against an actual Pi 1.8.0 host with the `pi-sdk-behavior-v2` smoke contract: `extension_load`, `happy_path`, `error_path`, `reload_cleanup` and `host_shell` all pass, and `docs/verification/pi-sdk-smoke.json` records the observed 1.8.0 run. No selection, config, ledger or release workflow change.
+
 ## [0.5.22] - 2026-12-07
 
 ### Fixed
