@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.24] - 2026-12-08
+
+### Fixed
+
+- Document the router's three state files in `docs/usage.md`. `routerPaths()` in `src/storage.ts` puts `config.json`, `ledger.json` and `state.json` side by side in one router directory, but `docs/usage.md` documented only the `config.json` paths of both install modes, named the ledger without ever giving its path, and never mentioned `state.json` at all. The new "State files" section gives all three exact paths for the project-local (`.pi/weighted-model-router/`) and global (`~/.pi/agent/weighted-model-router/`) directories, and a table of which file is user-authored, what each holds, and how each degrades: a damaged `ledger.json` or `state.json` falls back to an empty ledger or no notices and is rewritten on the next save, while a filesystem read error is rethrown rather than reported as an empty file so a failed read cannot erase the recorded counts. It states that deleting `ledger.json` resets today's balance, that counts are keyed by the UTC day the `status` section already describes, and that deleting `state.json` brings the one-time "not configured" notice back. Documentation only: no code, test or workflow change.
+
 ## [0.5.23] - 2026-12-08
 
 ### Changed
