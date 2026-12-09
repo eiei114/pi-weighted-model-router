@@ -116,11 +116,7 @@ export function validateConfigShape(value: unknown): RouterConfig {
   if (isRecord(value.runtimeFallback)) {
     config.runtimeFallback = {
       enabled: typeof value.runtimeFallback.enabled === "boolean" ? value.runtimeFallback.enabled : true,
-      statuses: Array.isArray(value.runtimeFallback.statuses)
-        ? value.runtimeFallback.statuses.map((status, index) =>
-            readIntegerStatus(status, `runtimeFallback.statuses[${index}]`),
-          )
-        : [...DEFAULT_FALLBACK_STATUSES],
+      statuses: readFallbackStatusList(value.runtimeFallback.statuses),
     };
   }
 
@@ -147,6 +143,31 @@ function readIntegerStatus(value: unknown, label: string): number {
     throw new Error(`${label} must be an HTTP status code.`);
   }
   return value;
+}
+
+/**
+ * Reads the runtime fallback status list from untrusted config input.
+ *
+ * An omitted or non-array list means "use the defaults", and an empty list stays empty so
+ * `fallbackStatuses()` resolves it to the defaults. Entries must be error statuses and unique,
+ * because a success status can never trigger a fallback and a repeated entry collapses silently.
+ */
+function readFallbackStatusList(value: unknown): number[] {
+  if (!Array.isArray(value)) return [...DEFAULT_FALLBACK_STATUSES];
+
+  const statuses: number[] = [];
+  for (const [index, entry] of value.entries()) {
+    const label = `runtimeFallback.statuses[${index}]`;
+    const status = readIntegerStatus(entry, label);
+    if (status < 400) {
+      const reason =
+        status >= 200 && status < 300 ? "never triggers a fallback" : "is not a provider error response";
+      throw new Error(`${label} must be an error status (4xx or 5xx); ${status} ${reason}.`);
+    }
+    if (statuses.includes(status)) throw new Error(`${label} duplicates status ${status}.`);
+    statuses.push(status);
+  }
+  return statuses;
 }
 
 /** Reads an optional, de-duplicated list of session start reasons from untrusted config input. */
