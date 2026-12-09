@@ -1,6 +1,6 @@
 {
   "name": "pi-weighted-model-router",
-  "version": "0.5.21",
+  "version": "0.5.24",
   "description": "Pi extension that balances model/provider usage across weighted model pools.",
   "type": "module",
   "license": "MIT",
@@ -27,7 +27,10 @@
     "README.md",
     "SECURITY.md",
     "LICENSE",
-    "src"
+    "src",
+    "docs",
+    "!docs/verification",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -50,13 +53,13 @@
     "typebox": "*"
   },
   "devDependencies": {
-    "@earendil-works/pi-agent-core": "1.7.0",
-    "@earendil-works/pi-ai": "1.7.0",
-    "@earendil-works/pi-coding-agent": "1.7.0",
-    "@earendil-works/pi-tui": "1.7.0",
+    "@earendil-works/pi-agent-core": "1.8.0",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@earendil-works/pi-tui": "1.8.0",
     "@types/node": "^26.1.1",
     "tsx": "^4.22.3",
-    "typebox": "1.4.7",
+    "typebox": "1.4.8",
     "typescript": "^7.0.2"
   }
 }

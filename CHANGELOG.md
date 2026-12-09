@@ -1,10 +1,28 @@
 # Changelog
 
-## [0.5.21] - 2026-12-05
+## [0.5.24] - 2026-12-08
+
+### Fixed
+
+- Document the router's three state files in `docs/usage.md`. `routerPaths()` in `src/storage.ts` puts `config.json`, `ledger.json` and `state.json` side by side in one router directory, but `docs/usage.md` documented only the `config.json` paths of both install modes, named the ledger without ever giving its path, and never mentioned `state.json` at all. The new "State files" section gives all three exact paths for the project-local (`.pi/weighted-model-router/`) and global (`~/.pi/agent/weighted-model-router/`) directories, and a table of which file is user-authored, what each holds, and how each degrades: a damaged `ledger.json` or `state.json` falls back to an empty ledger or no notices and is rewritten on the next save, while a filesystem read error is rethrown rather than reported as an empty file so a failed read cannot erase the recorded counts. It states that deleting `ledger.json` resets today's balance, that counts are keyed by the UTC day the `status` section already describes, and that deleting `state.json` brings the one-time "not configured" notice back. Documentation only: no code, test or workflow change.
+
+## [0.5.23] - 2026-12-08
 
 ### Changed
 
-- Reject `runtimeFallback.statuses` entries that can never fire. Every entry must now be an error status between `400` and `599`: `after_provider_response` commits the ledger and returns on a successful response before consulting the list, so a 2xx entry validated but never triggered a fallback, and informational or redirect statuses are rejected on the same documented contract. Duplicate entries are rejected rather than silently collapsed by `fallbackStatuses()`, so a list no longer reads as more triggers than it has. Both messages name the index and the value, for example `runtimeFallback.statuses[0] must be an error status (4xx or 5xx); 200 never triggers a fallback.` An omitted, absent, or `[]` list still resolves to the defaults `400`, `429`, `500`, `502`, `503`, and `504`, and `enabled: false` remains the way to turn provider-response fallback off. `fallbackStatuses()`, the default list, and the `after_provider_response` ordering are unchanged; `docs/usage.md` documents the accepted range and the duplicate rule.
+- Update the Pi SDK development and test dependencies (`@earendil-works/pi-agent-core`, `pi-ai`, `pi-coding-agent`, `pi-tui`) from 1.7.0 to 1.8.0, including the resolved SDK package graph. The router does not reference the APIs changed upstream in 1.8.0 (`getShellConfig` / `SHELL_COMMAND_ENV_VAR`, `SettingsManager`, `onResponse`, or the renamed `openrouter-images` provider); its only SDK surface remains `ExtensionAPI` / `ExtensionContext` / `getAgentDir` in `src/index.ts`, `ExtensionContext` in `src/diagnostics.ts`, and `StringEnum` from `pi-ai`, all unchanged. Verified against an actual Pi 1.8.0 host with the `pi-sdk-behavior-v2` smoke contract: `extension_load`, `happy_path`, `error_path`, `reload_cleanup` and `host_shell` all pass, and `docs/verification/pi-sdk-smoke.json` records the observed 1.8.0 run. No selection, config, ledger or release workflow change.
+
+## [0.5.22] - 2026-12-07
+
+### Fixed
+
+- Document the release dispatch `.github/workflows/auto-release.yml` actually offers. Both `README.md` and `docs/release.md` told maintainers to dispatch it "with `release_authorized` checked", but the workflow's `on:` block is a bare `workflow_dispatch:` with no `inputs:`, so the checkbox the docs described does not exist and the documented procedure sent maintainers looking for it. `docs/release.md` now gives the dispatch command (`gh workflow run auto-release.yml --ref main`), states that the trigger takes no inputs, and lists the checks the workflow performs before it tags: the run must be a `workflow_dispatch` on `refs/heads/main` checked out with `fetch-depth: 0`, `package.json` must hold a stable `MAJOR.MINOR.PATCH` version, and no `v<version>` tag may exist yet. The README "Release" section says the same in one sentence. `test/docs-accuracy.test.ts` gains a guard that extracts the `workflow_dispatch` inputs from `auto-release.yml` and fails when a release document names an input the workflow does not declare, or when the workflow declares an input no release document mentions. Documentation and tests only: no workflow file changed, so the triggers, the `publish.yml` handoff and the release boundary are untouched.
+
+## [0.5.21] - 2026-12-07
+
+### Fixed
+
+- Ship `docs/` and `CHANGELOG.md` in the npm package. `package.json` `files` listed only `README.md`, `SECURITY.md`, `LICENSE` and `src`, so every `docs/usage.md`, `docs/release.md` and `docs/RACE_CONDITIONS.md` link in the published README was dead on npmjs.com and the README "Package contents" table described files the tarball did not contain. `docs` (with `!docs/verification` so the smoke report stays repository-only) and `CHANGELOG.md` now ship, matching the table. `test/docs-accuracy.test.ts` gains a guard that reads `files` and the README "Package contents" section and fails when a documented path is not shipped, when a shipped entry is undocumented, or when a `docs/...` link in the README would not resolve in the tarball. No selection, config, ledger or release workflow change.
 
 ## [0.5.20] - 2026-12-05
 

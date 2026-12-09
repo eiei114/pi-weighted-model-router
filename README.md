@@ -43,7 +43,7 @@ pi install -l npm:pi-weighted-model-router
 Pin a specific version:
 
 ```bash
-pi install npm:pi-weighted-model-router@0.5.21
+pi install npm:pi-weighted-model-router@0.5.24
 ```
 
 The pin tracks the version in this repository's `package.json`, and npm `latest` can lag behind it until a maintainer dispatches the release workflow, so the unpinned installs above may resolve to an older build; see [docs/release.md](docs/release.md).
@@ -128,7 +128,7 @@ npm version patch
 git push
 ```
 
-Merging does not publish. After merge, a maintainer dispatches `.github/workflows/auto-release.yml` on `main` with `release_authorized` checked; it creates the `v<version>` tag and GitHub Release, then dispatches `.github/workflows/publish.yml` to publish to npm.
+Merging does not publish. After merge, a maintainer dispatches `.github/workflows/auto-release.yml` on `main` with `gh workflow run auto-release.yml --ref main` — the `workflow_dispatch` takes no inputs and only proceeds on `main` when `package.json` holds a stable semver and `v<version>` is not tagged yet — creating the `v<version>` tag and GitHub Release, then dispatching `.github/workflows/publish.yml` to publish to npm.
 
 See [docs/release.md](docs/release.md) for setup details.
 
